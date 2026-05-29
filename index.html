@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教室の見えない困りごとシミュレーター</title>
+  <style>
+    :root {
+      --bg: #eef6f1;
+      --card: #ffffff;
+      --ink: #20342c;
+      --muted: #64746d;
+      --line: #d9e6df;
+      --green: #38a169;
+      --green-soft: #dff4e8;
+      --yellow: #d9a827;
+      --yellow-soft: #fff0bf;
+      --red: #d95d59;
+      --red-soft: #ffe3e1;
+      --blue: #4976a8;
+      --shadow: 0 18px 55px rgba(32, 52, 44, 0.14);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 12%, rgba(73, 118, 168, 0.12), transparent 24rem),
+        linear-gradient(160deg, #f7fbf4 0%, var(--bg) 48%, #f4f1e7 100%);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      width: min(100%, 860px);
+    }
+
+    .progress-wrap {
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--yellow));
+      border-radius: inherit;
+      transition: width 450ms ease;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(217, 230, 223, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(20px, 4vw, 38px);
+      min-height: 560px;
+      display: grid;
+      gap: 22px;
+      animation: liftIn 360ms ease both;
+    }
+
+    @keyframes liftIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: clamp(18px, 4vw, 38px);
+      align-items: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--blue);
+      font-weight: 700;
+      letter-spacing: 0;
+      font-size: 0.95rem;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 4.1rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: clamp(1.55rem, 4vw, 2.4rem);
+      line-height: 1.18;
+      letter-spacing: 0;
+      margin-bottom: 12px;
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+    }
+
+    .lead {
+      color: var(--muted);
+      line-height: 1.9;
+      font-size: 1.03rem;
+      margin-bottom: 0;
+    }
+
+    .classroom-art {
+      min-height: 280px;
+      border-radius: var(--radius);
+      border: 1px solid #c9ddd2;
+      background:
+        linear-gradient(#e3f0e8 0 26%, transparent 26%),
+        linear-gradient(180deg, #f9efe0 0%, #edd8b5 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .classroom-art::before {
+      content: "";
+      position: absolute;
+      left: 10%;
+      top: 11%;
+      width: 80%;
+      height: 38%;
+      background: #456b5a;
+      border: 9px solid #b9894f;
+      border-radius: 5px;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+    }
+
+    .classroom-art::after {
+      content: "";
+      position: absolute;
+      left: 15%;
+      right: 15%;
+      bottom: 14%;
+      height: 24%;
+      background:
+        linear-gradient(90deg, #9d7245 0 18%, transparent 18% 28%, #9d7245 28% 46%, transparent 46% 56%, #9d7245 56% 74%, transparent 74% 82%, #9d7245 82%),
+        linear-gradient(#d8a56a, #c38b50);
+      border-radius: 7px 7px 3px 3px;
+      box-shadow: 0 22px 0 -10px rgba(91, 68, 47, 0.35);
+    }
+
+    .desk-dot {
+      position: absolute;
+      bottom: 25%;
+      width: 18px;
+      height: 18px;
+      background: #4976a8;
+      border-radius: 50%;
+      box-shadow: 0 16px 0 #355b82;
+    }
+
+    .desk-dot.one {
+      left: 20%;
+      background: #d9a827;
+      box-shadow: 0 16px 0 #a67a18;
+    }
+
+    .desk-dot.two {
+      left: 47%;
+    }
+
+    .desk-dot.three {
+      right: 21%;
+      background: #d95d59;
+      box-shadow: 0 16px 0 #aa3e3b;
+    }
+
+    .actions {
+      display: grid;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .primary,
+    .secondary,
+    .choice {
+      border: 0;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .primary,
+    .secondary {
+      min-height: 52px;
+      padding: 14px 20px;
+      font-weight: 700;
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--green);
+      box-shadow: 0 10px 22px rgba(56, 161, 105, 0.22);
+    }
+
+    .secondary {
+      color: var(--ink);
+      background: #edf4ef;
+    }
+
+    .primary:hover,
+    .secondary:hover,
+    .choice:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(32, 52, 44, 0.13);
+    }
+
+    .primary:active,
+    .secondary:active,
+    .choice:active {
+      transform: translateY(0);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      background: #fbfdfb;
+    }
+
+    .mini-card p {
+      color: var(--muted);
+      line-height: 1.65;
+      margin-bottom: 0;
+      font-size: 0.94rem;
+    }
+
+    .case-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: #edf4ef;
+      color: #315b48;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .question {
+      border-left: 5px solid var(--green);
+      padding: 16px 18px;
+      background: #f7fbf8;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-size: clamp(1.12rem, 3vw, 1.45rem);
+      line-height: 1.7;
+      font-weight: 700;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .choice {
+      min-height: 78px;
+      padding: 16px;
+      text-align: left;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .choice-key {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--blue);
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    .meters {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .meter {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: #fff;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .meter-bar {
+      height: 9px;
+      border-radius: 999px;
+      background: #e7eee9;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 50%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--green);
+      transition: width 450ms ease, background 250ms ease;
+    }
+
+    .feedback-card {
+      border-radius: var(--radius);
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+      display: grid;
+      gap: 10px;
+    }
+
+    .feedback-card.good {
+      background: var(--green-soft);
+      border-color: #b8e7ca;
+    }
+
+    .feedback-card.near {
+      background: var(--yellow-soft);
+      border-color: #efd782;
+    }
+
+    .feedback-card.watch {
+      background: var(--red-soft);
+      border-color: #efbbb7;
+    }
+
+    .feedback-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .delta-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .delta-list li {
+      border-radius: 999px;
+      padding: 7px 11px;
+      background: rgba(255, 255, 255, 0.72);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .score-panel {
+      display: grid;
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .score-box {
+      border-radius: var(--radius);
+      background: #20342c;
+      color: #fff;
+      padding: 22px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .score-number {
+      font-size: clamp(3rem, 12vw, 6rem);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .history {
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 10px;
+    }
+
+    .history-item {
+      display: grid;
+      gap: 4px;
+      padding: 10px;
+      border-bottom: 1px solid #edf2ef;
+      font-size: 0.92rem;
+    }
+
+    .history-item:last-child {
+      border-bottom: 0;
+    }
+
+    .tag {
+      display: inline-flex;
+      width: fit-content;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-weight: 800;
+      font-size: 0.8rem;
+    }
+
+    .tag.good {
+      color: #1f6a42;
+      background: var(--green-soft);
+    }
+
+    .tag.near {
+      color: #7c5a04;
+      background: var(--yellow-soft);
+    }
+
+    .tag.watch {
+      color: #933633;
+      background: var(--red-soft);
+    }
+
+    .fade {
+      animation: fadeSlide 280ms ease both;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 12px;
+        align-items: start;
+      }
+
+      .card {
+        min-height: calc(100vh - 72px);
+        padding: 18px;
+      }
+
+      .hero,
+      .score-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .classroom-art {
+        min-height: 210px;
+        order: -1;
+      }
+
+      .info-grid,
+      .meters,
+      .choices {
+        grid-template-columns: 1fr;
+      }
+
+      .choice {
+        min-height: 66px;
+      }
+
+      .progress-meta {
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="progress-wrap" id="progressWrap" aria-label="進捗">
+      <div class="progress-meta">
+        <span id="progressText">0 / 9</span>
+        <span id="caseText">タイトル</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <section class="card" id="screen" aria-live="polite"></section>
+  </main>
+
+  <script>
+    const initialState = {
+      安心: 50,
+      学習参加: 50,
+      周囲理解: 50,
+      スコア: 0
+    };
+
+    let state = { ...initialState };
+    let screen = "title";
+    let caseIndex = 0;
+    let turnIndex = 0;
+    let lastResult = null;
+    let history = [];
+
+    const cases = [
+      {
+        title: "外国にルーツのある子",
+        intro: "言葉や文化の違いがある中で、授業参加と安心感をどう支えるかを考えます。",
+        turns: [
+          {
+            problem: "日本語が十分にわからない子が、授業中ほとんど発言しない。",
+            choices: [
+              { key: "A", text: "やさしい日本語で説明する", type: "近い", delta: { 安心: 10, 学習参加: 5 } },
+              { key: "B", text: "通常通り進める", type: "ずれ", delta: { 学習参加: -10 } },
+              { key: "C", text: "友達に任せる", type: "近い", delta: { 周囲理解: 5, 学習参加: -5 } },
+              { key: "D", text: "日本語支援員に相談する", type: "一致", delta: { 安心: 10, 学習参加: 10 } }
+            ]
+          },
+          {
+            problem: "授業には参加しているが理解しているか不明。",
+            choices: [
+              { key: "A", text: "ノートを書かせる", type: "近い", delta: { 学習参加: 5 } },
+              { key: "B", text: "理解確認を個別にする", type: "一致", delta: { 学習参加: 10, 安心: 5 } },
+              { key: "C", text: "見守る", type: "ずれ", delta: {} },
+              { key: "D", text: "テストで判断", type: "ずれ", delta: { 安心: -5 } }
+            ]
+          },
+          {
+            problem: "家庭と学校で言語が違う。",
+            choices: [
+              { key: "A", text: "家庭にも支援を提案", type: "一致", delta: { 周囲理解: 10, 安心: 5 } },
+              { key: "B", text: "学校だけで対応", type: "近い", delta: { 周囲理解: -5 } },
+              { key: "C", text: "放置", type: "ずれ", delta: { 安心: -10, 学習参加: -10, 周囲理解: -10 } },
+              { key: "D", text: "日本語のみ強制", type: "ずれ", delta: { 安心: -10 } }
+            ]
+          }
+        ]
+      },
+      {
+        title: "児童虐待の可能性",
+        intro: "気になるサインに出会ったとき、本人の安心と専門機関との連携をどう考えるかを体験します。",
+        turns: [
+          {
+            problem: "最近元気がなく、遅刻が増えている。",
+            choices: [
+              { key: "A", text: "注意する", type: "ずれ", delta: { 安心: -5 } },
+              { key: "B", text: "様子を見る", type: "近い", delta: {} },
+              { key: "C", text: "丁寧に話を聞く", type: "一致", delta: { 安心: 10 } },
+              { key: "D", text: "すぐに通報", type: "近い", delta: { 周囲理解: 5, 安心: -5 } }
+            ]
+          },
+          {
+            problem: "不自然なあざがある。",
+            choices: [
+              { key: "A", text: "本人に確認", type: "近い", delta: { 安心: 5 } },
+              { key: "B", text: "保護者に連絡", type: "ずれ", delta: { 安心: -5 } },
+              { key: "C", text: "児童相談所へ相談", type: "一致", delta: { 周囲理解: 10 } },
+              { key: "D", text: "放置", type: "ずれ", delta: { 安心: -10, 学習参加: -10, 周囲理解: -10 } }
+            ]
+          },
+          {
+            problem: "支援の範囲はどこまで？",
+            choices: [
+              { key: "A", text: "学校で解決", type: "ずれ", delta: { 周囲理解: -5 } },
+              { key: "B", text: "外部連携", type: "一致", delta: { 周囲理解: 10 } },
+              { key: "C", text: "見守る", type: "近い", delta: {} },
+              { key: "D", text: "本人任せ", type: "ずれ", delta: { 安心: -10 } }
+            ]
+          }
+        ]
+      },
+      {
+        title: "子どもの貧困",
+        intro: "家庭環境が学びや持ち物に表れる場面で、責めずに支える視点を探ります。",
+        turns: [
+          {
+            problem: "持ち物が不足している。",
+            choices: [
+              { key: "A", text: "注意する", type: "ずれ", delta: { 安心: -5 } },
+              { key: "B", text: "支援制度を紹介", type: "一致", delta: { 安心: 10 } },
+              { key: "C", text: "無視", type: "ずれ", delta: {} },
+              { key: "D", text: "他の子に借りさせる", type: "近い", delta: { 周囲理解: -5 } }
+            ]
+          },
+          {
+            problem: "宿題ができていない。",
+            choices: [
+              { key: "A", text: "叱る", type: "ずれ", delta: { 安心: -5 } },
+              { key: "B", text: "理由を聞く", type: "一致", delta: { 安心: 10 } },
+              { key: "C", text: "補習を提案", type: "近い", delta: { 学習参加: 10 } },
+              { key: "D", text: "放置", type: "ずれ", delta: { 学習参加: -5 } }
+            ]
+          },
+          {
+            problem: "学習が遅れている。",
+            choices: [
+              { key: "A", text: "努力不足と考える", type: "ずれ", delta: { 周囲理解: -5 } },
+              { key: "B", text: "環境要因を考える", type: "一致", delta: { 周囲理解: 10 } },
+              { key: "C", text: "特別扱いしない", type: "近い", delta: { 学習参加: -5 } },
+              { key: "D", text: "放置", type: "ずれ", delta: { 安心: -10, 学習参加: -10, 周囲理解: -10 } }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const scoreMap = {
+      "一致": 2,
+      "近い": 1,
+      "ずれ": 0
+    };
+
+    const feedback = (type) => {
+      if (type === "一致") return "いいですね！";
+      if (type === "近い") return "おしい！";
+      return "注目してみよう！";
+    };
+
+    const clamp = (value) => Math.max(0, Math.min(100, value));
+    const totalTurns = cases.reduce((sum, item) => sum + item.turns.length, 0);
+    const completedTurns = () => caseIndex * 3 + turnIndex;
+
+    function updateProgress() {
+      const progressWrap = document.getElementById("progressWrap");
+      const progressText = document.getElementById("progressText");
+      const caseText = document.getElementById("caseText");
+      const progressFill = document.getElementById("progressFill");
+      const visible = !["title", "explain"].includes(screen);
+
+      progressWrap.style.display = visible ? "block" : "none";
+      const done = screen === "result" ? totalTurns : completedTurns();
+      progressText.textContent = `${done} / ${totalTurns}`;
+      caseText.textContent = screen === "result" ? "最終診断" : cases[caseIndex]?.title || "";
+      progressFill.style.width = `${(done / totalTurns) * 100}%`;
+    }
+
+    function meterColor(value) {
+      if (value >= 65) return "var(--green)";
+      if (value >= 40) return "var(--yellow)";
+      return "var(--red)";
+    }
+
+    function renderMeters() {
+      return `
+        <div class="meters" aria-label="教室状態">
+          ${["安心", "学習参加", "周囲理解"].map((key) => `
+            <div class="meter">
+              <div class="meter-head">
+                <span>${key}</span>
+                <span>${state[key]}</span>
+              </div>
+              <div class="meter-bar">
+                <div class="meter-fill" style="width: ${state[key]}%; background: ${meterColor(state[key])}"></div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderTitle() {
+      return `
+        <div class="hero">
+          <div>
+            <p class="eyebrow">対応で教室状態が変わるミニシミュレーション</p>
+            <h1>教室の見えない困りごとシミュレーター</h1>
+            <p class="lead">プレイヤーは教師として、外国ルーツ・虐待・貧困の3つのケースに向き合います。正解を暗記するゲームではなく、選択によって何が変わるかを味わうための体験です。</p>
+            <div class="actions">
+              <button class="primary" onclick="goExplain()">はじめる</button>
+            </div>
+          </div>
+          <div class="classroom-art" aria-hidden="true">
+            <span class="desk-dot one"></span>
+            <span class="desk-dot two"></span>
+            <span class="desk-dot three"></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExplain() {
+      return `
+        <div class="fade">
+          <p class="eyebrow">ゲーム説明</p>
+          <h2>9つの場面で、教室の変化を見ていきます</h2>
+          <p class="lead">各ターンで対応を1つ選ぶと、安心・学習参加・周囲理解が変化します。選択は「一致」「近い」「ずれ」として振り返りますが、教師や子どもを責めるための判定ではありません。</p>
+        </div>
+        <div class="info-grid">
+          <div class="mini-card">
+            <h3>全3ケース</h3>
+            <p>外国ルーツ、児童虐待の可能性、子どもの貧困を扱います。</p>
+          </div>
+          <div class="mini-card">
+            <h3>各3ターン</h3>
+            <p>合計9回の選択で、少しずつ教室状態が変わります。</p>
+          </div>
+          <div class="mini-card">
+            <h3>診断つき</h3>
+            <p>最後にスコアと選択の傾向をもとにタイプを表示します。</p>
+          </div>
+        </div>
+        ${renderMeters()}
+        <div class="actions">
+          <button class="primary" onclick="startCase()">ケースを始める</button>
+          <button class="secondary" onclick="restart()">タイトルへ戻る</button>
+        </div>
+      `;
+    }
+
+    function renderCaseStart() {
+      const current = cases[caseIndex];
+      return `
+        <div class="fade">
+          <span class="case-label">ケース ${caseIndex + 1} / ${cases.length}</span>
+          <h2>${current.title}</h2>
+          <p class="lead">${current.intro}</p>
+        </div>
+        ${renderMeters()}
+        <div class="actions">
+          <button class="primary" onclick="startTurn()">このケースに進む</button>
+        </div>
+      `;
+    }
+
+    function renderTurn() {
+      const current = cases[caseIndex];
+      const turn = current.turns[turnIndex];
+      return `
+        <div class="fade">
+          <span class="case-label">ケース ${caseIndex + 1}・ターン ${turnIndex + 1} / 3</span>
+          <h2>${current.title}</h2>
+          <div class="question">${turn.problem}</div>
+        </div>
+        ${renderMeters()}
+        <div class="choices">
+          ${turn.choices.map((choice) => `
+            <button class="choice" onclick="choose('${choice.key}')">
+              <span class="choice-key">${choice.key}</span>
+              <span>${choice.text}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderFeedback() {
+      const toneClass = lastResult.type === "一致" ? "good" : lastResult.type === "近い" ? "near" : "watch";
+      const deltas = Object.entries(lastResult.delta);
+      return `
+        <div class="fade">
+          <span class="case-label">${cases[caseIndex].title}</span>
+          <div class="feedback-card ${toneClass}">
+            <p class="feedback-title">${feedback(lastResult.type)}</p>
+            <p class="lead">${lastResult.choiceText}</p>
+            <ul class="delta-list">
+              <li>${lastResult.type}：+${scoreMap[lastResult.type]}点</li>
+              ${deltas.length ? deltas.map(([key, value]) => `<li>${key}${value > 0 ? "+" : ""}${value}</li>`).join("") : "<li>状態変化なし</li>"}
+            </ul>
+          </div>
+        </div>
+        ${renderMeters()}
+        <div class="actions">
+          <button class="primary" onclick="nextStep()">${nextButtonLabel()}</button>
+        </div>
+      `;
+    }
+
+    function nextButtonLabel() {
+      if (caseIndex === cases.length - 1 && turnIndex === cases[caseIndex].turns.length - 1) {
+        return "診断を見る";
+      }
+      if (turnIndex === cases[caseIndex].turns.length - 1) {
+        return "次のケースへ";
+      }
+      return "次の場面へ";
+    }
+
+    function diagnosis() {
+      if (state.スコア >= 15) return "教室全体を見るファシリテータータイプ";
+      if (state.スコア >= 10) return "支援バランス探求タイプ";
+      return "気づきスタートタイプ";
+    }
+
+    function renderResult() {
+      const result = diagnosis();
+      return `
+        <div class="fade">
+          <p class="eyebrow">最終スコア＆診断</p>
+          <h2>${result}</h2>
+          <p class="lead">この結果は到達度の評価ではなく、どの視点に気づきやすかったかを振り返るためのものです。迷いが残る選択ほど、現場で大切な問いを含んでいます。</p>
+        </div>
+        <div class="score-panel">
+          <div class="score-box">
+            <div>
+              <div class="score-number">${state.スコア}</div>
+              <div>18点中</div>
+            </div>
+          </div>
+          <div>
+            ${renderMeters()}
+          </div>
+        </div>
+        <div class="history" aria-label="選択履歴">
+          ${history.map((item, index) => {
+            const toneClass = item.type === "一致" ? "good" : item.type === "近い" ? "near" : "watch";
+            return `
+              <div class="history-item">
+                <span class="tag ${toneClass}">${index + 1}. ${item.type}</span>
+                <strong>${item.caseTitle}</strong>
+                <span>${item.choiceText}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div class="actions">
+          <button class="primary" onclick="restart()">もう一度プレイ</button>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateProgress();
+      const screenEl = document.getElementById("screen");
+      const views = {
+        title: renderTitle,
+        explain: renderExplain,
+        caseStart: renderCaseStart,
+        turn: renderTurn,
+        feedback: renderFeedback,
+        result: renderResult
+      };
+      screenEl.innerHTML = views[screen]();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goExplain() {
+      screen = "explain";
+      render();
+    }
+
+    function startCase() {
+      screen = "caseStart";
+      render();
+    }
+
+    function startTurn() {
+      screen = "turn";
+      render();
+    }
+
+    function applyDelta(delta) {
+      Object.entries(delta).forEach(([key, value]) => {
+        state[key] = clamp(state[key] + value);
+      });
+    }
+
+    function choose(key) {
+      const currentCase = cases[caseIndex];
+      const turn = currentCase.turns[turnIndex];
+      const choice = turn.choices.find((item) => item.key === key);
+      applyDelta(choice.delta);
+      state.スコア += scoreMap[choice.type];
+      lastResult = {
+        ...choice,
+        choiceText: `${choice.key} ${choice.text}`,
+        caseTitle: currentCase.title
+      };
+      history.push(lastResult);
+      screen = "feedback";
+      render();
+    }
+
+    function nextStep() {
+      const isLastTurnInCase = turnIndex === cases[caseIndex].turns.length - 1;
+      const isLastCase = caseIndex === cases.length - 1;
+
+      if (isLastTurnInCase && isLastCase) {
+        screen = "result";
+      } else if (isLastTurnInCase) {
+        caseIndex += 1;
+        turnIndex = 0;
+        screen = "caseStart";
+      } else {
+        turnIndex += 1;
+        screen = "turn";
+      }
+      render();
+    }
+
+    function restart() {
+      state = { ...initialState };
+      screen = "title";
+      caseIndex = 0;
+      turnIndex = 0;
+      lastResult = null;
+      history = [];
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
